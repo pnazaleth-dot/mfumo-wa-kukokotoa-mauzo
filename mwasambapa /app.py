@@ -9,18 +9,25 @@ st.set_page_config(page_title="Daftari la Mauzo", page_icon="🧮", layout="cent
 # Saa za Tanzania (EAT - UTC+3)
 EAT = timezone(timedelta(hours=3))
 
-# Orodha ya bidhaa
+# Orodha ya bidhaa na vipimo (Ongeza au badilisha hapa kirahisi)
 ORODHA_BIDHAA = ["Sufuria", "Laptop", "Simu", "Radio"]
+ORODHA_VIPIMO = ["pcs", "katoni", "kg", "lita", "dozi", "mfuko"]
 
 # Majina ya mafaili ya kuhifadhi kumbukumbu kudumu
 FILE_SASA = "mauzo_sasa.csv"
 FILE_HISTORIA = "historia_mauzo.csv"
 
-# Kazi za kusoma na kuhifadhi data kwa usalama
-def pakia_data(jina_faili):
+# Safu zinazotakiwa kwenye mafaili (kuzuia KeyError ya mafaili ya zamani)
+SAFU_SASA = ["Tarehe na Muda", "Bidhaa", "Kipimo", "Kiasi", "Bei", "Mauzo"]
+
+def pakia_data(jina_faili, safu_zinazotakiwa=None):
     if os.path.exists(jina_faili) and os.path.getsize(jina_faili) > 0:
         try:
-            return pd.read_csv(jina_faili).to_dict('records')
+            df_temp = pd.read_csv(jina_faili)
+            if safu_zinazotakiwa:
+                if not all(col in df_temp.columns for col in safu_zinazotakiwa):
+                    return []
+            return df_temp.to_dict('records')
         except Exception:
             return []
     return []
@@ -33,7 +40,7 @@ def hifadhi_data(data, jina_faili):
 
 # 2. Kumbukumbu inayodumu
 if 'miamala_sasa' not in st.session_state:
-    st.session_state.miamala_sasa = pakia_data(FILE_SASA)
+    st.session_state.miamala_sasa = pakia_data(FILE_SASA, SAFU_SASA)
 if 'kumbukumbu_zilizofungwa' not in st.session_state:
     st.session_state.kumbukumbu_zilizofungwa = pakia_data(FILE_HISTORIA)
 
@@ -74,30 +81,39 @@ st.caption("Rekodi mauzo, funga hesabu za siku, na pakua ripoti ya Excel kwenye 
 # 3. Sehemu ya kuingiza mauzo
 with st.container(border=True):
     st.subheader("📝 Ingiza Mauzo Mapya")
-    bidhaa = st.selectbox("Chagua Bidhaa:", ORODHA_BIDHAA)
+    
+    col_b1, col_b2 = st.columns([2, 1])
+    with col_b1:
+        bidhaa = st.selectbox("Chagua Bidhaa:", ORODHA_BIDHAA)
+    with col_b2:
+        kipimo = st.selectbox("Kipimo:", ORODHA_VIPIMO)
     
     col1, col2 = st.columns(2)
     with col1:
-        idadi = st.number_input("Idadi (pcs):", min_value=1, value=1, step=1)
+        kiasi = st.number_input("Kiasi:", min_value=1, value=1, step=1)
     with col2:
         bei = st.number_input("Bei ya Moja (TZS):", min_value=0, step=1000)
 
     if st.button("➕ Jumlisha Mauzo", use_container_width=True, type="primary"):
-        if idadi > 0 and bei > 0:
-            jumla_mpya = int(idadi) * float(bei)
+        if kiasi > 0 and bei > 0:
+            mauzo_mapya = int(kiasi) * float(bei)
             tarehe_sasa = datetime.now(EAT).strftime("%Y-%m-%d %H:%M")
             
             st.session_state.miamala_sasa.append({
                 "Tarehe na Muda": tarehe_sasa,
                 "Bidhaa": bidhaa,
-                "Idadi": int(idadi),
-                "Bei ya Moja (TZS)": float(bei),
-                "Jumla (TZS)": jumla_mpya
+                "Kipimo": kipimo,
+                "Kiasi": int(kiasi),
+                "Bei": float(bei),
+                "Mauzo": mauzo_mapya
             })
             hifadhi_data(st.session_state.miamala_sasa, FILE_SASA)
-            st.markdown(f"✅ Imehifadhiwa ({tarehe_sasa}): {maandishi_mekundu(bidhaa)} ({idadi} pcs) kwa {kitufe_buluu(jumla_mpya)}", unsafe_allow_html=True)
+            st.markdown(
+                f"✅ Imehifadhiwa ({tarehe_sasa}): {maandishi_mekundu(bidhaa)} ({kiasi} {kipimo}) kwa {kitufe_buluu(mauzo_mapya)}",
+                unsafe_allow_html=True
+            )
         else:
-            st.warning("⚠️ Hakikisha Idadi na Bei zote ni kubwa kuliko 0.")
+            st.warning("⚠️ Hakikisha Kiasi na Bei zote ni kubwa kuliko 0.")
 
 st.divider()
 
@@ -108,23 +124,23 @@ if len(st.session_state.miamala_sasa) == 0:
     st.info("Ubao ni mweupe (TZS 0). Ingiza mauzo mapya hapo juu.")
 else:
     df = pd.DataFrame(st.session_state.miamala_sasa)
-    df['Idadi'] = pd.to_numeric(df['Idadi'], errors='coerce').fillna(0).astype(int)
-    df['Jumla (TZS)'] = pd.to_numeric(df['Jumla (TZS)'], errors='coerce').fillna(0.0)
+    df['Kiasi'] = pd.to_numeric(df['Kiasi'], errors='coerce').fillna(0).astype(int)
+    df['Mauzo'] = pd.to_numeric(df['Mauzo'], errors='coerce').fillna(0.0)
     
-    jumla_bidhaa = int(df['Idadi'].sum())
-    jumla_pesa = float(df['Jumla (TZS)'].sum())
+    jumla_kiasi = int(df['Kiasi'].sum())
+    jumla_pesa = float(df['Mauzo'].sum())
 
-    # Muhtasari kwa kila bidhaa
+    # Muhtasari kwa kila bidhaa na kipimo (Mabano ya mraba yamerekebishwa hapa)
     st.write("**📊 Muhtasari kwa Kila Bidhaa:**")
-    muhtasari = df.groupby("Bidhaa", as_index=False)[["Idadi", "Jumla (TZS)"]].sum()
-    muhtasari["Bidhaa"] = muhtasari["Bidhaa"].apply(maandishi_mekundu)
-    muhtasari["Jumla (TZS)"] = muhtasari["Jumla (TZS)"].apply(kitufe_buluu)
-    st.markdown(f'<div class="table-container">{muhtasari.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
+    muht = df.groupby(["Bidhaa", "Kipimo"], as_index=False)[["Kiasi", "Mauzo"]].sum()
+    muht["Bidhaa"] = muht["Bidhaa"].apply(maandishi_mekundu)
+    muht["Mauzo"] = muht["Mauzo"].apply(kitufe_buluu)
+    st.markdown(f'<div class="table-container">{muht.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
 
     # Jumla Kuu ya Sasa
     st.markdown(f"""
         <div style="font-size: 16px; font-weight: bold; color: #111111; margin: 15px 0; padding: 12px; background-color: #F4F6F8; border-radius: 8px; border-left: 5px solid #004C99;">
-            JUMLA YA BIDHAA: {jumla_bidhaa} pcs &nbsp;|&nbsp; 
+            JUMLA YA BIDHAA: {jumla_kiasi} &nbsp;|&nbsp; 
             JUMLA KUU: <span style="background-color: #004C99; color: white; padding: 5px 12px; border-radius: 6px;">TZS {jumla_pesa:,.0f}</span>
         </div>
     """, unsafe_allow_html=True)
@@ -133,8 +149,8 @@ else:
     with st.expander("📅 Tazama au Futa Miamala ya Sasa"):
         df_display = df.copy()
         df_display["Bidhaa"] = df_display["Bidhaa"].apply(maandishi_mekundu)
-        df_display["Bei ya Moja (TZS)"] = df_display["Bei ya Moja (TZS)"].apply(kitufe_buluu)
-        df_display["Jumla (TZS)"] = df_display["Jumla (TZS)"].apply(kitufe_buluu)
+        df_display["Bei"] = df_display["Bei"].apply(kitufe_buluu)
+        df_display["Mauzo"] = df_display["Mauzo"].apply(kitufe_buluu)
         st.markdown(f'<div class="table-container">{df_display.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
         
         st.write("")
@@ -149,9 +165,9 @@ else:
         
         rekodi_mpya = {"Tarehe ya Kufunga": muda_wa_kufunga}
         for b in ORODHA_BIDHAA:
-            rekodi_mpya[f"{b} (pcs)"] = int(df[df["Bidhaa"] == b]["Idadi"].sum())
+            rekodi_mpya[b] = int(df[df["Bidhaa"] == b]["Kiasi"].sum())
             
-        rekodi_mpya["Jumla Bidhaa"] = jumla_bidhaa
+        rekodi_mpya["Jumla Bidhaa"] = jumla_kiasi
         rekodi_mpya["Jumla ya Mauzo (TZS)"] = jumla_pesa
         
         st.session_state.kumbukumbu_zilizofungwa.append(rekodi_mpya)
@@ -166,14 +182,14 @@ if len(st.session_state.kumbukumbu_zilizofungwa) > 0:
     st.divider()
     st.subheader("📚 Kumbukumbu za Siku Zilizofungwa")
     
-    df_hist = pd.DataFrame(st.session_state.kumbukumbu_zilizofungwa)
+    df_hist = pd.DataFrame(st.session_state.kumbukumbu_zilizofungwa).fillna(0)
     df_hist["Jumla ya Mauzo (TZS)"] = pd.to_numeric(df_hist["Jumla ya Mauzo (TZS)"], errors='coerce').fillna(0.0)
     jumla_kuu_historia = float(df_hist["Jumla ya Mauzo (TZS)"].sum())
     
     df_hist_display = df_hist.copy()
     df_hist_display["Jumla ya Mauzo (TZS)"] = df_hist_display["Jumla ya Mauzo (TZS)"].apply(kitufe_buluu)
     
-    badili_majina = {f"{b} (pcs)": maandishi_mekundu(f"{b} (pcs)") for b in ORODHA_BIDHAA if f"{b} (pcs)" in df_hist_display.columns}
+    badili_majina = {b: maandishi_mekundu(b) for b in ORODHA_BIDHAA if b in df_hist_display.columns}
     df_hist_display = df_hist_display.rename(columns=badili_majina)
     
     st.markdown(f'<div class="table-container">{df_hist_display.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
