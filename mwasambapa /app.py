@@ -194,6 +194,8 @@ if st.session_state.moduli_wazi == "ondoa":
                 st.rerun()
         else:
             st.info("Hakuna bidhaa za kuondoa.")
+
+
 with st.container(border=True):
     st.subheader("📝 Rekodi Mauzo")
     
