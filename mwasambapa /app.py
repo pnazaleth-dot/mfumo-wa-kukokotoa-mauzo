@@ -3,32 +3,31 @@ import pandas as pd
 import os
 from datetime import datetime, timezone, timedelta
 
-st.set_page_config(page_title="Daftari Kamili la Biashara", page_icon="🧮", layout="centered")
-
+st.set_page_config(page_title="Daftari la Biashara", page_icon="🧮", layout="centered")
 EAT = timezone(timedelta(hours=3))
 
 F_STOO = "stoo_biashara.csv"
 F_SASA = "mauzo_sasa_kamili.csv"
 F_HIST = "historia_mauzo_kamili.csv"
 
-def pakia_csv(faili, chaguo_msingi):
+def pakia(faili, msingi):
     if os.path.exists(faili) and os.path.getsize(faili) > 0:
         try:
-            df_temp = pd.read_csv(faili)
-            if not df_temp.empty:
-                return df_temp.to_dict('records')
+            df = pd.read_csv(faili)
+            if not df.empty:
+                return df.to_dict("records")
         except Exception:
             pass
-    return [dict(item) for item in chaguo_msingi]
+    return [dict(x) for x in msingi]
 
-def hifadhi_csv(data, faili):
+def hifadhi(data, faili):
     try:
         if len(data) > 0:
             pd.DataFrame(data).to_csv(faili, index=False)
         elif os.path.exists(faili):
             os.remove(faili)
     except Exception as e:
-        st.error(f"Hitilafu wakati wa kuhifadhi kumbukumbu: {e}")
+        st.error(f"Hitilafu ya kuhifadhi: {e}")
 
 STOO_AWALI = [
     {"Bidhaa": "Sufuria", "Kipimo": "pcs", "Stoo": 20, "Bei": 100.0},
@@ -37,238 +36,180 @@ STOO_AWALI = [
     {"Bidhaa": "Radio", "Kipimo": "pcs", "Stoo": 8, "Bei": 45000.0}
 ]
 
-if 'stoo_list' not in st.session_state:
-    st.session_state.stoo_list = pakia_csv(F_STOO, STOO_AWALI)
-if 'mauzo_sasa' not in st.session_state:
-    st.session_state.mauzo_sasa = pakia_csv(F_SASA, [])
-if 'historia_list' not in st.session_state:
-    st.session_state.historia_list = pakia_csv(F_HIST, [])
-if 'moduli_wazi' not in st.session_state:
-    st.session_state.moduli_wazi = None
+for k, v in [("stoo", pakia(F_STOO, STOO_AWALI)), ("sasa", pakia(F_SASA, [])), ("hist", pakia(F_HIST, [])), ("moduli", None)]:
+    if k not in st.session_state:
+        st.session_state[k] = v
 
 st.markdown(
     "<style>"
-    ".designer-badge {background-color: #0056D2; color: white; padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: bold; display: inline-block; margin-bottom: 8px;}"
-    ".stoo-bar {background-color: #F4F6F9; padding: 10px 14px; border-radius: 8px; font-size: 14px; font-weight: bold; color: #111111; margin: 10px 0;}"
-    ".badge-buluu {background-color: #0066CC; color: white; padding: 4px 10px; border-radius: 6px; font-weight: bold; display: inline-block;}"
-    ".table-container {overflow-x: auto; width: 100%;}"
-    "table {width: 100%; border-collapse: collapse; font-size: 14px;}"
-    "th, td {padding: 8px; text-align: left; border-bottom: 1px solid #ddd; white-space: nowrap;}"
+    ".badge {background:#0056D2; color:#fff; padding:5px 14px; border-radius:20px; font-size:13px; font-weight:bold; display:inline-block; margin-bottom:8px;}"
+    ".stoo-box {background:#F4F6F9; padding:10px 14px; border-radius:8px; font-size:14px; font-weight:bold; color:#111; margin:10px 0;}"
+    ".pesa {background:#0066CC; color:#fff; padding:3px 9px; border-radius:6px; font-weight:bold; display:inline-block;}"
+    ".tbl {overflow-x:auto; width:100%;}"
+    "table {width:100%; border-collapse:collapse; font-size:14px;}"
+    "th, td {padding:8px; text-align:left; border-bottom:1px solid #ddd; white-space:nowrap;}"
     "</style>",
     unsafe_allow_html=True
 )
 
-def kitufe_buluu(kiasi):
+def tag_pesa(val):
     try:
-        val = float(kiasi)
+        return f'<span class="pesa">TZS {float(val):,.0f}</span>'
     except Exception:
-        val = 0.0
-    return f'<span class="badge-buluu">TZS {val:,.0f}</span>'
+        return '<span class="pesa">TZS 0</span>'
 
-def maandishi_mekundu(jina):
-    return f'<span style="color:#D90429;font-weight:bold;">{jina}</span>'
+def tag_jina(txt):
+    return f'<span style="color:#D90429;font-weight:bold;">{txt}</span>'
 
-st.markdown('<div class="designer-badge">✨ Paul MWASAMBAPA designer</div>', unsafe_allow_html=True)
+st.markdown('<div class="badge">✨ Paul MWASAMBAPA designer</div>', unsafe_allow_html=True)
 st.title("🧮 Daftari Kamili la Biashara")
 
-col_btn1, col_btn2 = st.columns(2)
-with col_btn1:
-    if st.button("➕ Sajili Bidhaa", use_container_width=True):
-        st.session_state.moduli_wazi = "sajili" if st.session_state.moduli_wazi != "sajili" else None
-        st.rerun()
-with col_btn2:
-    if st.button("🗑️ Ondoa Bidhaa", use_container_width=True):
-        st.session_state.moduli_wazi = "ondoa" if st.session_state.moduli_wazi != "ondoa" else None
-        st.rerun()
+c1, c2 = st.columns(2)
+if c1.button("➕ Sajili / Ongeza Stoo", use_container_width=True):
+    st.session_state.moduli = "sajili" if st.session_state.moduli != "sajili" else None
+    st.rerun()
+if c2.button("🗑️ Ondoa Bidhaa", use_container_width=True):
+    st.session_state.moduli = "ondoa" if st.session_state.moduli != "ondoa" else None
+    st.rerun()
 
-if st.session_state.moduli_wazi == "sajili":
+if st.session_state.moduli == "sajili":
     with st.container(border=True):
-        st.subheader("📦 Sajili Bidhaa Mpya au Ongeza Stoo")
-        j_bidhaa = st.text_input("Jina la Bidhaa:")
-        c_s1, c_s2, c_s3 = st.columns(3)
-        k_kipimo = c_s1.selectbox("Kipimo:", ["pcs", "katoni", "kg", "lita", "dozi", "mfuko"])
-        k_stoo = c_s2.number_input("Idadi Stoo:", min_value=1, value=10, step=1)
-        k_bei = c_s3.number_input("Bei ya Kuuzia:", min_value=100, value=1000, step=500)
+        st.subheader("📦 Sajili Bidhaa au Ongeza Stoo")
+        j_b = st.text_input("Jina la Bidhaa:")
+        s1, s2, s3 = st.columns(3)
+        k_kip = s1.selectbox("Kipimo:", ["pcs", "katoni", "kg", "lita", "dozi", "mfuko"])
+        k_sto = s2.number_input("Idadi Stoo:", min_value=1, value=10, step=1)
+        k_bei = s3.number_input("Bei ya Kuuzia:", min_value=100, value=1000, step=500)
         if st.button("💾 Hifadhi Bidhaa", use_container_width=True, type="primary"):
-            if j_bidhaa.strip():
-                jina_safi = j_bidhaa.strip()
-                imepatikana = False
-                for item in st.session_state.stoo_list:
-                    if str(item.get("Bidhaa", "")).lower() == jina_safi.lower():
-                        item["Stoo"] = int(item.get("Stoo", 0)) + int(k_stoo)
-                        item["Bei"] = float(k_bei)
-                        item["Kipimo"] = k_kipimo
-                        imepatikana = True
+            if j_b.strip():
+                jina = j_b.strip()
+                ipo = False
+                for x in st.session_state.stoo:
+                    if str(x.get("Bidhaa", "")).lower() == jina.lower():
+                        x["Stoo"] = int(x.get("Stoo", 0)) + int(k_sto)
+                        x["Bei"] = float(k_bei)
+                        x["Kipimo"] = k_kip
+                        ipo = True
                         break
-                if not imepatikana:
-                    st.session_state.stoo_list.append({
-                        "Bidhaa": jina_safi, 
-                        "Kipimo": k_kipimo,
-                        "Stoo": int(k_stoo), 
-                        "Bei": float(k_bei)
-                    })
-                hifadhi_csv(st.session_state.stoo_list, F_STOO)
-                st.session_state.moduli_wazi = None
+                if not ipo:
+                    st.session_state.stoo.append({"Bidhaa": jina, "Kipimo": k_kip, "Stoo": int(k_sto), "Bei": float(k_bei)})
+                hifadhi(st.session_state.stoo, F_STOO)
+                st.session_state.moduli = None
                 st.rerun()
             else:
-                st.warning("⚠️ Tafadhali andika jina la bidhaa.")
+                st.warning("⚠️ Andika jina la bidhaa.")
 
-if st.session_state.moduli_wazi == "ondoa":
+if st.session_state.moduli == "ondoa":
     with st.container(border=True):
-        st.subheader("🗑️ Ondoa Bidhaa Kwenye Orodha")
-        if st.session_state.stoo_list:
-            majina = [x["Bidhaa"] for x in st.session_state.stoo_list]
-            ya_kufuta = st.selectbox("Chagua Bidhaa ya Kuondoa:", majina)
+        st.subheader("🗑️ Ondoa Bidhaa")
+        if st.session_state.stoo:
+            futa = st.selectbox("Chagua Bidhaa:", [x["Bidhaa"] for x in st.session_state.stoo])
             if st.button("❌ Futa Kabisa", use_container_width=True, type="primary"):
-                st.session_state.stoo_list = [x for x in st.session_state.stoo_list if x["Bidhaa"] != ya_kufuta]
-                hifadhi_csv(st.session_state.stoo_list, F_STOO)
-                st.session_state.moduli_wazi = None
+                st.session_state.stoo = [x for x in st.session_state.stoo if x["Bidhaa"] != futa]
+                hifadhi(st.session_state.stoo, F_STOO)
+                st.session_state.moduli = None
                 st.rerun()
         else:
-            st.info("Hakuna bidhaa za kuondoa.")
+            st.info("Hakuna bidhaa.")
+
 with st.container(border=True):
     st.subheader("📝 Rekodi Mauzo")
-    
-    if not st.session_state.stoo_list:
-        st.warning("⚠️ Hakuna bidhaa iliyosajiliwa. Bonyeza 'Sajili Bidhaa' hapo juu.")
+    if not st.session_state.stoo:
+        st.warning("⚠️ Hakuna bidhaa. Bonyeza 'Sajili / Ongeza Stoo' hapo juu.")
     else:
-        majina_bidhaa = [x["Bidhaa"] for x in st.session_state.stoo_list]
-        bidhaa_chaguliwa = st.selectbox("Chagua Bidhaa:", majina_bidhaa)
-        
-        info_bidhaa = next((x for x in st.session_state.stoo_list if x["Bidhaa"] == bidhaa_chaguliwa), None)
-        
-        if info_bidhaa is not None:
-            kipimo_sasa = str(info_bidhaa.get("Kipimo", "pcs"))
-            stoo_sasa = int(info_bidhaa.get("Stoo", 0))
-            bei_msingi = float(info_bidhaa.get("Bei", 0.0))
-
-            col_m1, col_m2 = st.columns(2)
-            with col_m1:
-                idadi = st.number_input(f"Idadi ({kipimo_sasa}):", min_value=1, value=1, step=1, key=f"idadi_{bidhaa_chaguliwa}")
-            with col_m2:
-                bei = st.number_input(f"Bei ya 1 {kipimo_sasa} (TZS):", min_value=0.0, value=bei_msingi, step=100.0, key=f"bei_{bidhaa_chaguliwa}")
-
-            thamani_stoo = stoo_sasa * bei
-            st.markdown(
-                f'<div class="stoo-bar">Stoo: {stoo_sasa} {kipimo_sasa} &nbsp;|&nbsp; Thamani Stoo Yote: {kitufe_buluu(thamani_stoo)}</div>',
-                unsafe_allow_html=True
-            )
+        chagua = st.selectbox("Chagua Bidhaa:", [x["Bidhaa"] for x in st.session_state.stoo])
+        info = next((x for x in st.session_state.stoo if x["Bidhaa"] == chagua), None)
+        if info:
+            kip = str(info.get("Kipimo", "pcs"))
+            sto = int(info.get("Stoo", 0))
+            b_msingi = float(info.get("Bei", 0.0))
+            m1, m2 = st.columns(2)
+            idadi = m1.number_input(f"Idadi ({kip}):", min_value=1, value=1, step=1, key=f"id_{chagua}")
+            bei = m2.number_input(f"Bei ya 1 {kip} (TZS):", min_value=0.0, value=b_msingi, step=100.0, key=f"pr_{chagua}")
+            st.markdown(f'<div class="stoo-box">Stoo: {sto} {kip} &nbsp;|&nbsp; Thamani Stoo: {tag_pesa(sto * bei)}</div>', unsafe_allow_html=True)
 
             if st.button("➕ Jumlisha Bidhaa", use_container_width=True, type="primary"):
-                if idadi > 0 and bei > 0:
-                    if idadi > stoo_sasa:
-                        st.warning(f"⚠️ Stoo haitoshi! Zimebaki {stoo_sasa} {kipimo_sasa} tu.")
-                    else:
-                        mauzo_mapya = int(idadi) * float(bei)
-                        muda_sasa = datetime.now(EAT).strftime("%Y-%m-%d %H:%M")
-                        
-                        st.session_state.mauzo_sasa.append({
-                            "Muda": muda_sasa,
-                            "Bidhaa": bidhaa_chaguliwa,
-                            "Kipimo": kipimo_sasa,
-                            "Kiasi": int(idadi),
-                            "Bei": float(bei),
-                            "Mauzo": mauzo_mapya
-                        })
-                        
-                        for item in st.session_state.stoo_list:
-                            if item["Bidhaa"] == bidhaa_chaguliwa:
-                                item["Stoo"] = max(0, int(item["Stoo"]) - int(idadi))
-                                break
-                                
-                        hifadhi_csv(st.session_state.mauzo_sasa, F_SASA)
-                        hifadhi_csv(st.session_state.stoo_list, F_STOO)
-                        st.rerun()
-                else:
-                    st.warning("⚠️ Hakikisha Idadi na Bei ni kubwa kuliko 0.")
+                if idadi > sto:
+                    st.warning(f"⚠️ Stoo haitoshi! Zimebaki {sto} {kip} tu.")
+                elif idadi > 0 and bei > 0:
+                    st.session_state.sasa.append({
+                        "Muda": datetime.now(EAT).strftime("%Y-%m-%d %H:%M"),
+                        "Bidhaa": chagua, "Kipimo": kip, "Kiasi": int(idadi), "Bei": float(bei), "Mauzo": int(idadi) * float(bei)
+                    })
+                    for x in st.session_state.stoo:
+                        if x["Bidhaa"] == chagua:
+                            x["Stoo"] = max(0, int(x["Stoo"]) - int(idadi))
+                            break
+                    hifadhi(st.session_state.sasa, F_SASA)
+                    hifadhi(st.session_state.stoo, F_STOO)
+                    st.rerun()
 
 st.divider()
-
 st.subheader("🟢 Mauzo ya Sasa")
 
-if len(st.session_state.mauzo_sasa) == 0:
+if not st.session_state.sasa:
     st.info("Ubao ni mweupe (TZS 0). Rekodi mauzo hapo juu.")
 else:
-    muht_dict = {}
-    jumla_kiasi = 0
-    jumla_pesa = 0.0
+    muht = {}
+    j_kiasi, j_pesa = 0, 0.0
+    for r in st.session_state.sasa:
+        b, k, q, m = str(r.get("Bidhaa", "Bidhaa")), str(r.get("Kipimo", "pcs")), int(r.get("Kiasi", 0)), float(r.get("Mauzo", 0.0))
+        j_kiasi += q
+        j_pesa += m
+        if (b, k) not in muht:
+            muht[(b, k)] = {"Bidhaa": b, "Kipimo": k, "Kiasi": 0, "Mauzo": 0.0}
+        muht[(b, k)]["Kiasi"] += q
+        muht[(b, k)]["Mauzo"] += m
 
-    for rekodi in st.session_state.mauzo_sasa:
-        b_jina = str(rekodi.get("Bidhaa", "Bidhaa"))
-        b_kipimo = str(rekodi.get("Kipimo", "pcs"))
-        b_kiasi = int(rekodi.get("Kiasi", 0))
-        b_mauzo = float(rekodi.get("Mauzo", 0.0))
-
-        jumla_kiasi += b_kiasi
-        jumla_pesa += b_mauzo
-
-        ufunguo = (b_jina, b_kipimo)
-        if ufunguo not in muht_dict:
-            muht_dict[ufunguo] = {"Bidhaa": b_jina, "Kipimo": b_kipimo, "Kiasi": 0, "Mauzo": 0.0}
-        muht_dict[ufunguo]["Kiasi"] += b_kiasi
-        muht_dict[ufunguo]["Mauzo"] += b_mauzo
-
-    muht_disp = pd.DataFrame(list(muht_dict.values()))
-    muht_disp["Bidhaa"] = muht_disp["Bidhaa"].apply(maandishi_mekundu)
-    muht_disp["Mauzo"] = muht_disp["Mauzo"].apply(kitufe_buluu)
-
+    df_m = pd.DataFrame(list(muht.values()))
+    df_m["Bidhaa"] = df_m["Bidhaa"].apply(tag_jina)
+    df_m["Mauzo"] = df_m["Mauzo"].apply(tag_pesa)
     st.write("**📊 Muhtasari kwa Kila Bidhaa:**")
-    st.markdown(f'<div class="table-container">{muht_disp.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="tbl">{df_m.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
 
     st.markdown(
         f'<div style="font-size:16px;font-weight:bold;color:#111;margin:15px 0;padding:12px;background:#F4F6F8;border-radius:8px;border-left:5px solid #004C99;">'
-        f'JUMLA YA BIDHAA: {jumla_kiasi} &nbsp;|&nbsp; JUMLA KUU: {kitufe_buluu(jumla_pesa)}'
-        f'</div>',
+        f'JUMLA YA BIDHAA: {j_kiasi} &nbsp;|&nbsp; JUMLA KUU: {tag_pesa(j_pesa)}</div>',
         unsafe_allow_html=True
     )
 
     with st.expander("📅 Orodha ya Miamala ya Sasa"):
-        df_d = pd.DataFrame(st.session_state.mauzo_sasa)
-        if "Bidhaa" in df_d.columns:
-            df_d["Bidhaa"] = df_d["Bidhaa"].apply(maandishi_mekundu)
-        if "Bei" in df_d.columns:
-            df_d["Bei"] = df_d["Bei"].apply(kitufe_buluu)
-        if "Mauzo" in df_d.columns:
-            df_d["Mauzo"] = df_d["Mauzo"].apply(kitufe_buluu)
-        st.markdown(f'<div class="table-container">{df_d.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
-        
+        df_d = pd.DataFrame(st.session_state.sasa)
+        df_d["Bidhaa"] = df_d["Bidhaa"].apply(tag_jina)
+        df_d["Bei"] = df_d["Bei"].apply(tag_pesa)
+        df_d["Mauzo"] = df_d["Mauzo"].apply(tag_pesa)
+        st.markdown(f'<div class="tbl">{df_d.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
         if st.button("↩️ Futa Muamala wa Mwisho", use_container_width=True):
-            mwisho = st.session_state.mauzo_sasa.pop()
-            for item in st.session_state.stoo_list:
-                if item["Bidhaa"] == mwisho.get("Bidhaa"):
-                    item["Stoo"] = int(item["Stoo"]) + int(mwisho.get("Kiasi", 0))
+            mwisho = st.session_state.sasa.pop()
+            for x in st.session_state.stoo:
+                if x["Bidhaa"] == mwisho.get("Bidhaa"):
+                    x["Stoo"] = int(x["Stoo"]) + int(mwisho.get("Kiasi", 0))
                     break
-            hifadhi_csv(st.session_state.mauzo_sasa, F_SASA)
-            hifadhi_csv(st.session_state.stoo_list, F_STOO)
+            hifadhi(st.session_state.sasa, F_SASA)
+            hifadhi(st.session_state.stoo, F_STOO)
             st.rerun()
 
     if st.button("🔒 Funga Mahesabu ya Siku", use_container_width=True):
-        rekodi_funga = {
+        st.session_state.hist.append({
             "Tarehe ya Kufunga": datetime.now(EAT).strftime("%Y-%m-%d %H:%M"),
-            "Jumla Bidhaa": jumla_kiasi,
-            "Jumla ya Mauzo (TZS)": jumla_pesa
-        }
-        st.session_state.historia_list.append(rekodi_funga)
-        hifadhi_csv(st.session_state.historia_list, F_HIST)
-        st.session_state.mauzo_sasa = []
-        hifadhi_csv([], F_SASA)
+            "Jumla Bidhaa": j_kiasi,
+            "Jumla ya Mauzo (TZS)": j_pesa
+        })
+        hifadhi(st.session_state.hist, F_HIST)
+        st.session_state.sasa = []
+        hifadhi([], F_SASA)
         st.rerun()
 
-if len(st.session_state.historia_list) > 0:
+if st.session_state.hist:
     st.divider()
     st.subheader("📚 Kumbukumbu za Siku Zilizofungwa")
-    df_h = pd.DataFrame(st.session_state.historia_list).fillna(0)
+    df_h = pd.DataFrame(st.session_state.hist).fillna(0)
     if "Jumla ya Mauzo (TZS)" in df_h.columns:
-        j_hist = pd.to_numeric(df_h["Jumla ya Mauzo (TZS)"], errors='coerce').fillna(0.0).sum()
+        j_hist = pd.to_numeric(df_h["Jumla ya Mauzo (TZS)"], errors="coerce").fillna(0.0).sum()
         df_hd = df_h.copy()
-        df_hd["Jumla ya Mauzo (TZS)"] = df_hd["Jumla ya Mauzo (TZS)"].apply(kitufe_buluu)
-        st.markdown(f'<div class="table-container">{df_hd.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
-        st.markdown(f"<br>**JUMLA YA PESA ZOTE ZILIZOFUNGWA:** {kitufe_buluu(j_hist)}", unsafe_allow_html=True)
-        
-        st.download_button(
-            label="📥 Pakua Ripoti Kuu (Excel / CSV)",
-            data=df_h.to_csv(index=False).encode('utf-8'),
-            file_name=f"daftari_biashara_{datetime.now(EAT).strftime('%Y-%m-%d')}.csv",
-            mime="text/csv",
-            use_container_width=True
-        )
+        df_hd["Jumla ya Mauzo (TZS)"] = df_hd["Jumla ya Mauzo (TZS)"].apply(tag_pesa)
+        st.markdown(f'<div class="tbl">{df_hd.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
+        st.markdown(f"<br>**JUMLA YA PESA ZOTE ZILIZOFUNGWA:** {tag_pesa(j_hist)}", unsafe_allow_html=True)
+        tarehe_leo = datetime.now(EAT).strftime("%Y-%m-%d")
+        csv_data = df_h.to_csv(index=False).encode("utf-8")
+        st.download_button("📥 Pakua Ripoti Kuu (Excel / CSV)", csv_data, f"daftari_{tarehe_leo}.csv", "text/csv", use_container_width=True)
