@@ -7,9 +7,6 @@ st.set_page_config(page_title="Daftari Kamili la Biashara", page_icon="🧮", la
 
 EAT = timezone(timedelta(hours=3))
 
-NAMBA_MALIPO = "0748354474"
-JINA_MPOKEAJI = "Paulo Nazaleth Mwasambapa"
-
 F_STOO = "stoo_biashara.csv"
 F_SASA = "mauzo_sasa_kamili.csv"
 F_HIST = "historia_mauzo_kamili.csv"
@@ -46,17 +43,12 @@ if 'mauzo_sasa' not in st.session_state:
     st.session_state.mauzo_sasa = pakia_csv(F_SASA, [])
 if 'historia_list' not in st.session_state:
     st.session_state.historia_list = pakia_csv(F_HIST, [])
-if 'majaribio' not in st.session_state:
-    st.session_state.majaribio = len(st.session_state.mauzo_sasa)
-if 'amelipia' not in st.session_state:
-    st.session_state.amelipia = False
 if 'moduli_wazi' not in st.session_state:
     st.session_state.moduli_wazi = None
 
 st.markdown(
     "<style>"
     ".designer-badge {background-color: #0056D2; color: white; padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: bold; display: inline-block; margin-bottom: 8px;}"
-    ".status-bar {background-color: #FFFDF0; border: 1px solid #F0E6B2; border-radius: 10px; padding: 12px 15px; color: #5C4B00; font-weight: bold; font-size: 14px;}"
     ".stoo-bar {background-color: #F4F6F9; padding: 10px 14px; border-radius: 8px; font-size: 14px; font-weight: bold; color: #111111; margin: 10px 0;}"
     ".badge-buluu {background-color: #0066CC; color: white; padding: 4px 10px; border-radius: 6px; font-weight: bold; display: inline-block;}"
     ".table-container {overflow-x: auto; width: 100%;}"
@@ -78,35 +70,6 @@ def maandishi_mekundu(jina):
 
 st.markdown('<div class="designer-badge">✨ Paul MWASAMBAPA designer</div>', unsafe_allow_html=True)
 st.title("🧮 Daftari Kamili la Biashara")
-
-col_top1, col_top2 = st.columns([3, 1])
-with col_top1:
-    if st.session_state.amelipia:
-        st.markdown(f'<div class="status-bar">✅ {NAMBA_MALIPO} ({JINA_MPOKEAJI}) | Akaunti Kamili</div>', unsafe_allow_html=True)
-    else:
-        baki = max(0, 3 - st.session_state.majaribio)
-        st.markdown(f'<div class="status-bar">⏳ {NAMBA_MALIPO} | Majaribio yaliyobaki: {baki}/3</div>', unsafe_allow_html=True)
-
-with col_top2:
-    if st.button("🚪 Toka", use_container_width=True):
-        st.session_state.amelipia = False
-        st.session_state.moduli_wazi = None
-        st.rerun()
-
-if not st.session_state.amelipia and st.session_state.majaribio >= 3:
-    with st.container(border=True):
-        st.error("🔒 Majaribio 3 ya bure yameisha!")
-        st.info(f"Lipia kupitia Namba ya Simu: **{NAMBA_MALIPO}** (Jina: **{JINA_MPOKEAJI}**) kisha ingiza namba yako hapa chini kufungua daftari.")
-        namba_ingiza = st.text_input("Ingiza Namba ya Simu Iliyolipia:", placeholder="Mfano: 07XXXXXXXX")
-        if st.button("🔓 Fungua Daftari Kamili", use_container_width=True, type="primary"):
-            if namba_ingiza.strip() == NAMBA_MALIPO:
-                st.session_state.amelipia = True
-                st.rerun()
-            else:
-                st.warning(f"⚠️ Namba si sahihi. Tumia {NAMBA_MALIPO}.")
-    st.stop()
-
-st.write("")
 
 col_btn1, col_btn2 = st.columns(2)
 with col_btn1:
@@ -213,7 +176,6 @@ with st.container(border=True):
                                 item["Stoo"] = max(0, int(item["Stoo"]) - int(idadi))
                                 break
                                 
-                        st.session_state.majaribio += 1
                         hifadhi_csv(st.session_state.mauzo_sasa, F_SASA)
                         hifadhi_csv(st.session_state.stoo_list, F_STOO)
                         st.rerun()
@@ -256,8 +218,7 @@ else:
     st.markdown(
         f'<div style="font-size:16px;font-weight:bold;color:#111;margin:15px 0;padding:12px;background:#F4F6F8;border-radius:8px;border-left:5px solid #004C99;">'
         f'JUMLA YA BIDHAA: {jumla_kiasi} &nbsp;|&nbsp; JUMLA KUU: {kitufe_buluu(jumla_pesa)}'
-        f'<div style="font-size:13px;font-weight:normal;margin-top:6px;color:#333;">'
-        f'Malipo: <b>{NAMBA_MALIPO}</b> ({JINA_MPOKEAJI})</div></div>',
+        f'</div>',
         unsafe_allow_html=True
     )
 
