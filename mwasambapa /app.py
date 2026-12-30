@@ -53,49 +53,18 @@ if 'amelipia' not in st.session_state:
 if 'moduli_wazi' not in st.session_state:
     st.session_state.moduli_wazi = None
 
-st.markdown('''
-<style>
-.designer-badge {
-    background-color: #0056D2;
-    color: white;
-    padding: 5px 14px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: bold;
-    display: inline-block;
-    margin-bottom: 8px;
-}
-.status-bar {
-    background-color: #FFFDF0;
-    border: 1px solid #F0E6B2;
-    border-radius: 10px;
-    padding: 12px 15px;
-    color: #5C4B00;
-    font-weight: bold;
-    font-size: 14px;
-}
-.stoo-bar {
-    background-color: #F4F6F9;
-    padding: 10px 14px;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: bold;
-    color: #111111;
-    margin: 10px 0;
-}
-.badge-buluu {
-    background-color: #0066CC;
-    color: white;
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-weight: bold;
-    display: inline-block;
-}
-.table-container {overflow-x: auto; width: 100%;}
-table {width: 100%; border-collapse: collapse; font-size: 14px;}
-th, td {padding: 8px; text-align: left; border-bottom: 1px solid #ddd; white-space: nowrap;}
-</style>
-''', unsafe_allow_html=True)
+st.markdown(
+    "<style>"
+    ".designer-badge {background-color: #0056D2; color: white; padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: bold; display: inline-block; margin-bottom: 8px;}"
+    ".status-bar {background-color: #FFFDF0; border: 1px solid #F0E6B2; border-radius: 10px; padding: 12px 15px; color: #5C4B00; font-weight: bold; font-size: 14px;}"
+    ".stoo-bar {background-color: #F4F6F9; padding: 10px 14px; border-radius: 8px; font-size: 14px; font-weight: bold; color: #111111; margin: 10px 0;}"
+    ".badge-buluu {background-color: #0066CC; color: white; padding: 4px 10px; border-radius: 6px; font-weight: bold; display: inline-block;}"
+    ".table-container {overflow-x: auto; width: 100%;}"
+    "table {width: 100%; border-collapse: collapse; font-size: 14px;}"
+    "th, td {padding: 8px; text-align: left; border-bottom: 1px solid #ddd; white-space: nowrap;}"
+    "</style>",
+    unsafe_allow_html=True
+)
 
 def kitufe_buluu(kiasi):
     try:
@@ -195,7 +164,6 @@ if st.session_state.moduli_wazi == "ondoa":
         else:
             st.info("Hakuna bidhaa za kuondoa.")
 
-
 with st.container(border=True):
     st.subheader("📝 Rekodi Mauzo")
     
@@ -219,11 +187,10 @@ with st.container(border=True):
                 bei = st.number_input(f"Bei ya 1 {kipimo_sasa} (TZS):", min_value=0.0, value=bei_msingi, step=100.0, key=f"bei_{bidhaa_chaguliwa}")
 
             thamani_stoo = stoo_sasa * bei
-            st.markdown(f'''
-            <div class="stoo-bar">
-                Stoo: {stoo_sasa} {kipimo_sasa} &nbsp;|&nbsp; Thamani Stoo Yote: {kitufe_buluu(thamani_stoo)}
-            </div>
-            ''', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="stoo-bar">Stoo: {stoo_sasa} {kipimo_sasa} &nbsp;|&nbsp; Thamani Stoo Yote: {kitufe_buluu(thamani_stoo)}</div>',
+                unsafe_allow_html=True
+            )
 
             if st.button("➕ Jumlisha Bidhaa", use_container_width=True, type="primary"):
                 if idadi > 0 and bei > 0:
@@ -233,15 +200,14 @@ with st.container(border=True):
                         mauzo_mapya = int(idadi) * float(bei)
                         muda_sasa = datetime.now(EAT).strftime("%Y-%m-%d %H:%M")
                         
-                        rekodi_mpya = {
+                        st.session_state.mauzo_sasa.append({
                             "Muda": muda_sasa,
                             "Bidhaa": bidhaa_chaguliwa,
                             "Kipimo": kipimo_sasa,
                             "Kiasi": int(idadi),
                             "Bei": float(bei),
                             "Mauzo": mauzo_mapya
-                        }
-                        st.session_state["mauzo_sasa"].append(rekodi_mpya)
+                        })
                         
                         for item in st.session_state.stoo_list:
                             if item["Bidhaa"] == bidhaa_chaguliwa:
@@ -249,99 +215,4 @@ with st.container(border=True):
                                 break
                                 
                         st.session_state.majaribio += 1
-                        hifadhi_csv(st.session_state["mauzo_sasa"], F_SASA)
-                        hifadhi_csv(st.session_state.stoo_list, F_STOO)
-                        st.rerun()
-                else:
-                    st.warning("⚠️ Hakikisha Idadi na Bei ni kubwa kuliko 0.")
-
-st.divider()
-
-st.subheader("🟢 Mauzo ya Sasa")
-
-if len(st.session_state["mauzo_sasa"]) == 0:
-    st.info("Ubao ni mweupe (TZS 0). Rekodi mauzo hapo juu.")
-else:
-    df = pd.DataFrame(st.session_state["mauzo_sasa"])
-    
-    if "Bidhaa" not in df.columns:
-        df["Bidhaa"] = "Bidhaa"
-    if "Kipimo" not in df.columns:
-        df["Kipimo"] = "pcs"
-    if "Kiasi" not in df.columns:
-        df["Kiasi"] = 0
-    if "Mauzo" not in df.columns:
-        df["Mauzo"] = 0.0
-
-    df["Bidhaa"] = df["Bidhaa"].fillna("Bidhaa").astype(str)
-    df["Kipimo"] = df["Kipimo"].fillna("pcs").astype(str)
-    df["Kiasi"] = pd.to_numeric(df["Kiasi"], errors='coerce').fillna(0).astype(int)
-    df["Mauzo"] = pd.to_numeric(df["Mauzo"], errors='coerce').fillna(0.0)
-    
-    jumla_kiasi = int(df["Kiasi"].sum())
-    jumla_pesa = float(df["Mauzo"].sum())
-
-    st.write("**📊 Muhtasari kwa Kila Bidhaa:**")
-    muht = df.groupby(["Bidhaa", "Kipimo"], as_index=False)[["Kiasi", "Mauzo"]].sum()
-    muht_disp = muht.copy()
-    muht_disp["Bidhaa"] = muht_disp["Bidhaa"].apply(maandishi_mekundu)
-    muht_disp["Mauzo"] = muht_disp["Mauzo"].apply(kitufe_buluu)
-    st.markdown(f'<div class="table-container">{muht_disp.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
-
-    st.markdown(f'''
-    <div style="font-size:16px;font-weight:bold;color:#111;margin:15px 0;padding:12px;background:#F4F6F8;border-radius:8px;border-left:5px solid #004C99;">
-        JUMLA YA BIDHAA: {jumla_kiasi} &nbsp;|&nbsp; JUMLA KUU: {kitufe_buluu(jumla_pesa)}
-        <div style="font-size:13px;font-weight:normal;margin-top:6px;color:#333;">
-            Malipo: <b>{NAMBA_MALIPO}</b> ({JINA_MPOKEAJI})
-        </div>
-    </div>
-    ''', unsafe_allow_html=True)
-
-    with st.expander("📅 Orodha ya Miamala ya Sasa"):
-        df_d = df.copy()
-        df_d["Bidhaa"] = df_d["Bidhaa"].apply(maandishi_mekundu)
-        if "Bei" in df_d.columns:
-            df_d["Bei"] = df_d["Bei"].apply(kitufe_buluu)
-        df_d["Mauzo"] = df_d["Mauzo"].apply(kitufe_buluu)
-        st.markdown(f'<div class="table-container">{df_d.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
-        
-        if st.button("↩️ Futa Muamala wa Mwisho", use_container_width=True):
-            mwisho = st.session_state["mauzo_sasa"].pop()
-            for item in st.session_state.stoo_list:
-                if item["Bidhaa"] == mwisho.get("Bidhaa"):
-                    item["Stoo"] = int(item["Stoo"]) + int(mwisho.get("Kiasi", 0))
-                    break
-            hifadhi_csv(st.session_state["mauzo_sasa"], F_SASA)
-            hifadhi_csv(st.session_state.stoo_list, F_STOO)
-            st.rerun()
-
-    if st.button("🔒 Funga Mahesabu ya Siku", use_container_width=True):
-        rekodi = {
-            "Tarehe ya Kufunga": datetime.now(EAT).strftime("%Y-%m-%d %H:%M"),
-            "Jumla Bidhaa": jumla_kiasi,
-            "Jumla ya Mauzo (TZS)": jumla_pesa
-        }
-        st.session_state.historia_list.append(rekodi)
-        hifadhi_csv(st.session_state.historia_list, F_HIST)
-        st.session_state["mauzo_sasa"] = []
-        hifadhi_csv([], F_SASA)
-        st.rerun()
-
-if len(st.session_state.historia_list) > 0:
-    st.divider()
-    st.subheader("📚 Kumbukumbu za Siku Zilizofungwa")
-    df_h = pd.DataFrame(st.session_state.historia_list).fillna(0)
-    if "Jumla ya Mauzo (TZS)" in df_h.columns:
-        j_hist = pd.to_numeric(df_h["Jumla ya Mauzo (TZS)"], errors='coerce').fillna(0.0).sum()
-        df_hd = df_h.copy()
-        df_hd["Jumla ya Mauzo (TZS)"] = df_hd["Jumla ya Mauzo (TZS)"].apply(kitufe_buluu)
-        st.markdown(f'<div class="table-container">{df_hd.to_html(escape=False, index=False)}</div>', unsafe_allow_html=True)
-        st.markdown(f"<br>**JUMLA YA PESA ZOTE ZILIZOFUNGWA:** {kitufe_buluu(j_hist)}", unsafe_allow_html=True)
-        
-        st.download_button(
-            label="📥 Pakua Ripoti Kuu (Excel / CSV)",
-            data=df_h.to_csv(index=False).encode('utf-8'),
-            file_name=f"daftari_biashara_{datetime.now(EAT).strftime('%Y-%m-%d')}.csv",
-            mime="text/csv",
-            use_container_width=True
-        )
+                        hifadhi_csv(st.session_state.mauzo_sasa, F_SASA)
