@@ -6,15 +6,19 @@ from datetime import datetime, timezone, timedelta
 st.set_page_config(page_title="Daftari la Biashara", page_icon="🧮", layout="centered")
 EAT = timezone(timedelta(hours=3))
 
-F_STOO = "stoo_v2.csv"
-F_MAUZO = "mauzo_v2.csv"
+F_STOO = "stoo_v3.csv"
+F_MAUZO = "mauzo_v3.csv"
 
-def pakia(faili, msingi):
+COLS_STOO = ["Bidhaa", "Kipimo", "Stoo", "Bei"]
+COLS_MAUZO = ["Muda", "Bidhaa", "Idadi", "Jumla (TZS)"]
+
+def pakia(faili, msingi, cols_muhimu):
     if os.path.exists(faili) and os.path.getsize(faili) > 0:
         try:
             df = pd.read_csv(faili)
-            if not df.empty:
-                return df.to_dict("records")
+            # Hakikisha faili lina columns zote zinazohitajika na haliko tupu
+            if not df.empty and all(col in df.columns for col in cols_muhimu):
+                return df[cols_muhimu].to_dict("records")
         except Exception:
             pass
     return [dict(x) for x in msingi]
@@ -32,9 +36,9 @@ STOO_AWALI = [
 ]
 
 if "stoo" not in st.session_state:
-    st.session_state.stoo = pakia(F_STOO, STOO_AWALI)
+    st.session_state.stoo = pakia(F_STOO, STOO_AWALI, COLS_STOO)
 if "mauzo" not in st.session_state:
-    st.session_state.mauzo = pakia(F_MAUZO, [])
+    st.session_state.mauzo = pakia(F_MAUZO, [], COLS_MAUZO)
 
 st.title("🧮 Daftari Kamili la Biashara")
 st.caption("✨ Paul MWASAMBAPA designer")
@@ -48,7 +52,12 @@ with st.expander("➕ Sajili Bidhaa Mpya au Ongeza Stoo"):
     bei_b = c3.number_input("Bei (TZS):", min_value=100, value=1000, step=500)
     if st.button("💾 Hifadhi Bidhaa", use_container_width=True):
         if jina_b.strip():
-            st.session_state.stoo.append({"Bidhaa": jina_b.strip(), "Kipimo": kipimo_b, "Stoo": int(idadi_b), "Bei": float(bei_b)})
+            st.session_state.stoo.append({
+                "Bidhaa": jina_b.strip(),
+                "Kipimo": kipimo_b,
+                "Stoo": int(idadi_b),
+                "Bei": float(bei_b)
+            })
             hifadhi(st.session_state.stoo, F_STOO)
             st.success(f"{jina_b} imehifadhiwa!")
             st.rerun()
@@ -56,30 +65,37 @@ with st.expander("➕ Sajili Bidhaa Mpya au Ongeza Stoo"):
 # 2. Kurekodi Mauzo
 with st.container(border=True):
     st.subheader("📝 Rekodi Mauzo")
-    majina = [x["Bidhaa"] for x in st.session_state.stoo]
-    chagua = st.selectbox("Chagua Bidhaa:", majina)
-    info = next(x for x in st.session_state.stoo if x["Bidhaa"] == chagua)
-    
-    col1, col2 = st.columns(2)
-    idadi_uza = col1.number_input(f"Idadi ({info['Kipimo']}):", min_value=1, value=1, step=1, key=f"q_{chagua}")
-    bei_uza = col2.number_input("Bei ya Kuuzia (TZS):", min_value=0.0, value=float(info["Bei"]), step=100.0, key=f"p_{chagua}")
-    
-    st.info(f"📦 Stoo iliyobaki: **{info['Stoo']} {info['Kipimo']}**")
+    if not st.session_state.stoo:
+        st.warning("Hakuna bidhaa kwenye stoo. Tafadhali sajili bidhaa kwanza.")
+    else:
+        majina = [x["Bidhaa"] for x in st.session_state.stoo]
+        chagua = st.selectbox("Chagua Bidhaa:", majina)
+        info = next((x for x in st.session_state.stoo if x["Bidhaa"] == chagua), st.session_state.stoo[0])
+        
+        kipimo_sasa = info.get("Kipimo", "pcs")
+        stoo_sasa = int(info.get("Stoo", 0))
+        bei_sasa = float(info.get("Bei", 0.0))
 
-    if st.button("➕ Jumlisha Mauzo", type="primary", use_container_width=True):
-        if idadi_uza > int(info["Stoo"]):
-            st.error("⚠️ Stoo haitoshi!")
-        else:
-            st.session_state.mauzo.append({
-                "Muda": datetime.now(EAT).strftime("%H:%M"),
-                "Bidhaa": chagua,
-                "Idadi": int(idadi_uza),
-                "Jumla (TZS)": int(idadi_uza) * float(bei_uza)
-            })
-            info["Stoo"] = int(info["Stoo"]) - int(idadi_uza)
-            hifadhi(st.session_state.mauzo, F_MAUZO)
-            hifadhi(st.session_state.stoo, F_STOO)
-            st.rerun()
+        col1, col2 = st.columns(2)
+        idadi_uza = col1.number_input(f"Idadi ({kipimo_sasa}):", min_value=1, value=1, step=1, key=f"q_{chagua}")
+        bei_uza = col2.number_input("Bei ya Kuuzia (TZS):", min_value=0.0, value=bei_sasa, step=100.0, key=f"p_{chagua}")
+        
+        st.info(f"📦 Stoo iliyobaki: **{stoo_sasa} {kipimo_sasa}**")
+
+        if st.button("➕ Jumlisha Mauzo", type="primary", use_container_width=True):
+            if idadi_uza > stoo_sasa:
+                st.error("⚠️ Stoo haitoshi!")
+            else:
+                st.session_state.mauzo.append({
+                    "Muda": datetime.now(EAT).strftime("%H:%M"),
+                    "Bidhaa": chagua,
+                    "Idadi": int(idadi_uza),
+                    "Jumla (TZS)": int(idadi_uza) * float(bei_uza)
+                })
+                info["Stoo"] = stoo_sasa - int(idadi_uza)
+                hifadhi(st.session_state.mauzo, F_MAUZO)
+                hifadhi(st.session_state.stoo, F_STOO)
+                st.rerun()
 
 # 3. Kuonyesha Mauzo ya Sasa
 st.subheader("🟢 Mauzo ya Sasa")
@@ -88,5 +104,6 @@ if not st.session_state.mauzo:
 else:
     df = pd.DataFrame(st.session_state.mauzo)
     st.dataframe(df, use_container_width=True, hide_index=True)
-    jumla_kuu = df["Jumla (TZS)"].sum()
-    st.success(f"💰 **JUMLA KUU: TZS {jumla_kuu:,.0f}**")
+    if "Jumla (TZS)" in df.columns:
+        jumla_kuu = df["Jumla (TZS)"].sum()
+        st.success(f"💰 **JUMLA KUU: TZS {jumla_kuu:,.0f}**")
